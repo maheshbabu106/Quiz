@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Master - Quiz Control</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Master Control</h1>
+    <div class="card">
+      <button id="nextQ">Next Question</button>
+      <button id="showAns">Show Answer</button>
+      <button id="resetBuzz">Reset Buzz</button>
+    </div>
+    <div class="card">
+      <h3>Scoreboard</h3>
+      <ul id="scoreList"></ul>
+    </div>
+    <div class="card">
+      <h3>Award Points</h3>
+      <input id="awardTeam" placeholder="TeamId (e.g., Team1)">
+      <input id="awardPoints" placeholder="Points (e.g., 10)" type="number">
+      <button id="awardBtn">Award</button>
+    </div>
+  </div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+socket.emit('masterJoin');
+document.getElementById('nextQ').onclick=()=>{socket.emit('nextQuestion');};
+document.getElementById('showAns').onclick=()=>{socket.emit('showAnswer');};
+document.getElementById('resetBuzz').onclick=()=>{socket.emit('resetBuzzFromMaster');};
+document.getElementById('awardBtn').onclick=()=>{
+  const teamId=document.getElementById('awardTeam').value.trim();
+  const points=parseInt(document.getElementById('awardPoints').value||0,10);
+  socket.emit('awardPoints',{teamId,points});
+};
+socket.on('scoreboard',(list)=>{
+  const ul=document.getElementById('scoreList');ul.innerHTML='';
+  list.forEach(t=>{const li=document.createElement('li');li.innerText=t.teamId+' — '+t.name+': '+t.score;ul.appendChild(li);});
+});
+</script>
+</body>
+</html>

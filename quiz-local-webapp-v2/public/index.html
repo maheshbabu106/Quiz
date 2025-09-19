@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Quiz Team Client</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1 id="title">Team Client</h1>
+    <div id="joinBox" class="card">
+      <input id="teamName" placeholder="Enter team name">
+      <button id="joinBtn">Join Quiz</button>
+    </div>
+    <div id="quizBox" style="display:none">
+      <div id="questionCard" class="card">
+        <h2 id="qtext">Waiting for question...</h2>
+        <div id="options"></div>
+        <button id="buzzBtn" class="buzz">BUZZ</button>
+        <div id="buzzStatus"></div>
+        <div id="answerReveal"></div>
+      </div>
+      <div class="card">
+        <h3>Scoreboard</h3>
+        <ul id="scoreList"></ul>
+      </div>
+    </div>
+  </div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+let myTeamId = null;
+document.getElementById('joinBtn').onclick = () => {
+  const name = document.getElementById('teamName').value || '';
+  socket.emit('joinTeam', {teamName: name}, (res) => {
+    if(res.ok) {
+      myTeamId = res.teamId;
+      document.getElementById('joinBox').style.display='none';
+      document.getElementById('quizBox').style.display='block';
+      document.getElementById('title').innerText = myTeamId + (name? ' - ' + name : '');
+      updateScoreboard(res.allTeams);
+    }
+  });
+};
+socket.on('newQuestion', (q) => {
+  document.getElementById('qtext').innerText = q.text||'Question';
+  const opts = document.getElementById('options'); opts.innerHTML='';
+  if(q.options){q.options.forEach((o,i)=>{const d=document.createElement('div');d.innerText=(i+1)+'. '+o;opts.appendChild(d);});}
+  document.getElementById('answerReveal').innerText='';
+  document.getElementById('buzzStatus').innerText='';
+  document.getElementById('buzzBtn').disabled=false;
+});
+document.getElementById('buzzBtn').onclick=()=>{socket.emit('buzz');document.getElementById('buzzBtn').disabled=true;};
+socket.on('buzzed', (data)=>{document.getElementById('buzzStatus').innerText=data.teamId+' buzzed first!';});
+socket.on('resetBuzz', ()=>{document.getElementById('buzzBtn').disabled=false;document.getElementById('buzzStatus').innerText='';});
+socket.on('revealAnswer', (a)=>{document.getElementById('answerReveal').innerText='Answer: '+(a||'');});
+socket.on('scoreboard', (list)=>{updateScoreboard(list);});
+function updateScoreboard(list){const ul=document.getElementById('scoreList');ul.innerHTML='';list.forEach(t=>{const li=document.createElement('li');li.innerText=t.teamId+' — '+t.name+': '+t.score;ul.appendChild(li);});}
+</script>
+</body>
+</html>
